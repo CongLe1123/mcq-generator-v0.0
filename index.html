@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MCQ Quiz Generator</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #f7f7f7;
+        padding: 20px;
+      }
+      .container {
+        max-width: 600px;
+        background: #fff;
+        margin: 0 auto;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+      h1 {
+        text-align: center;
+        margin-bottom: 20px;
+      }
+      .question {
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #eee;
+      }
+      .options {
+        list-style-type: none;
+        padding: 0;
+      }
+      .options li {
+        margin: 8px 0;
+        padding: 6px;
+        border-radius: 5px;
+      }
+      .correct {
+        background-color: #d4edda;
+      }
+      .incorrect {
+        background-color: #f8d7da;
+      }
+      button {
+        background: #007bff;
+        color: white;
+        border: none;
+        padding: 10px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 16px;
+        margin-right: 8px;
+      }
+      button:hover {
+        background: #0056b3;
+      }
+      .result {
+        margin-top: 20px;
+        font-weight: bold;
+        text-align: center;
+      }
+      textarea {
+        width: 100%;
+        height: 120px;
+        margin-bottom: 10px;
+        font-family: monospace;
+        resize: vertical;
+      }
+      .btn-group {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>MCQ Quiz Generator</h1>
+      <p>Paste your JSON array below (questions, options, and answers):</p>
+
+      <textarea
+        id="jsonInput"
+        placeholder='Example: 
+[
+  {
+    "question": "What is 2 + 2?",
+    "options": ["3", "4", "5"],
+    "answer": "4"
+  }
+]'
+      ></textarea>
+
+      <div class="btn-group">
+        <button id="loadBtn">Load Questions</button>
+        <button id="restartBtn" style="display: none">Restart</button>
+      </div>
+
+      <div id="quiz"></div>
+
+      <div class="btn-group">
+        <button id="submitBtn" style="display: none">Submit</button>
+      </div>
+
+      <div id="result" class="result"></div>
+    </div>
+
+    <script>
+      const loadBtn = document.getElementById("loadBtn");
+      const submitBtn = document.getElementById("submitBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const quizContainer = document.getElementById("quiz");
+      const resultDiv = document.getElementById("result");
+      const jsonInput = document.getElementById("jsonInput");
+
+      let quizData = [];
+
+      // Utility: Shuffle array (Fisher-Yates algorithm)
+      function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+      }
+
+      // Load JSON and display quiz
+      loadBtn.addEventListener("click", () => {
+        const input = jsonInput.value.trim();
+        if (!input) {
+          alert("Please paste your JSON first!");
+          return;
+        }
+
+        try {
+          quizData = JSON.parse(input);
+          if (!Array.isArray(quizData))
+            throw new Error("JSON must be an array");
+
+          // Shuffle options for each question
+          quizData = quizData.map((item) => ({
+            ...item,
+            options: shuffle([...item.options]), // clone & shuffle
+          }));
+
+          displayQuiz(quizData);
+          loadBtn.style.display = "none";
+          jsonInput.style.display = "none";
+          restartBtn.style.display = "inline-block";
+        } catch (error) {
+          alert("Invalid JSON! Please check your format.");
+        }
+      });
+
+      // Display quiz
+      function displayQuiz(data) {
+        quizContainer.innerHTML = "";
+        resultDiv.textContent = "";
+
+        data.forEach((item, index) => {
+          const questionDiv = document.createElement("div");
+          questionDiv.classList.add("question");
+          questionDiv.innerHTML = `
+          <h3>${index + 1}. ${item.question}</h3>
+          <ul class="options">
+            ${item.options
+              .map(
+                (opt) => `
+              <li>
+                <label>
+                  <input type="radio" name="question${index}" value="${opt}">
+                  ${opt}
+                </label>
+              </li>`
+              )
+              .join("")}
+          </ul>
+        `;
+          quizContainer.appendChild(questionDiv);
+        });
+
+        submitBtn.style.display = "inline-block";
+      }
+
+      // Handle submission
+      submitBtn.addEventListener("click", () => {
+        let score = 0;
+        const questions = quizContainer.querySelectorAll(".question");
+
+        quizData.forEach((item, index) => {
+          const selected = document.querySelector(
+            `input[name="question${index}"]:checked`
+          );
+          const options = questions[index].querySelectorAll("li");
+
+          options.forEach((li) => {
+            const input = li.querySelector("input");
+            if (input.value === item.answer) {
+              li.classList.add("correct");
+            } else if (
+              selected &&
+              input === selected &&
+              input.value !== item.answer
+            ) {
+              li.classList.add("incorrect");
+            }
+            input.disabled = true;
+          });
+
+          if (selected && selected.value === item.answer) {
+            score++;
+          }
+        });
+
+        resultDiv.textContent = `✅ You scored ${score} out of ${quizData.length}`;
+        submitBtn.style.display = "none";
+      });
+
+      // Restart quiz (clear everything)
+      restartBtn.addEventListener("click", () => {
+        quizContainer.innerHTML = "";
+        resultDiv.textContent = "";
+        jsonInput.value = "";
+        jsonInput.style.display = "block";
+        submitBtn.style.display = "none";
+        loadBtn.style.display = "inline-block";
+        restartBtn.style.display = "none";
+      });
+    </script>
+  </body>
+</html>
