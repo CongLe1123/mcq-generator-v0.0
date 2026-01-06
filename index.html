@@ -247,12 +247,23 @@
 
       .feedback {
         margin-bottom: 20px;
-        padding: 15px;
+        padding: 20px;
         border-radius: 12px;
         font-weight: 600;
         text-align: center;
         display: none;
         animation: fadeIn 0.3s ease;
+        line-height: 1.5;
+      }
+
+      .explanation {
+        margin-top: 12px;
+        font-weight: 400;
+        font-size: 0.95rem;
+        color: inherit;
+        text-align: left;
+        padding-top: 12px;
+        border-top: 1px solid rgba(0, 0, 0, 0.1);
       }
 
       .feedback.correct-msg {
@@ -346,7 +357,8 @@
   {
     "question": "What is 2 + 2?",
     "options": ["3", "4", "5"],
-    "answer": "4"
+    "answer": "4",
+    "explanation": "Basic addition: 2 + 2 equals 4."
   }
 ]'
         ></textarea>
@@ -518,14 +530,21 @@
         });
 
         // Show feedback
+        let feedbackHTML = "";
         if (isCorrect) {
           score++;
-          feedback.textContent = "✨ Correct! Well done.";
+          feedbackHTML = `<div>✨ Correct! Well done.</div>`;
           feedback.className = "feedback correct-msg";
         } else {
-          feedback.textContent = `😔 Not quite. The correct answer is "${currentItem.answer}".`;
+          feedbackHTML = `<div>😔 Not quite. The correct answer is "${currentItem.answer}".</div>`;
           feedback.className = "feedback incorrect-msg";
         }
+
+        if (currentItem.explanation) {
+          feedbackHTML += `<div class="explanation"><strong>Explanation:</strong> ${currentItem.explanation}</div>`;
+        }
+
+        feedback.innerHTML = feedbackHTML;
 
         // Show navigation
         if (currentQuestionIndex < quizData.length - 1) {
